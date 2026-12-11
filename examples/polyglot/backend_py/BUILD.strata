@@ -1,0 +1,9 @@
+import "//rules.strata" (py_codegen)
+
+py_codegen(
+  name = "models_py",
+  srcs = ["gen_py.py"],
+  deps = ["//schema:ir"],
+  outs = ["generated_models.py"],
+)
+

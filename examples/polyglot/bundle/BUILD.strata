@@ -1,0 +1,7 @@
+target "manifest" {
+  srcs = ["assemble.py"],
+  deps = ["//backend_py:models_py", "//frontend_js:models_js"],
+  outs = ["release_manifest.json"],
+  cmd = ["python", "assemble.py", "release_manifest.json"],
+}
+

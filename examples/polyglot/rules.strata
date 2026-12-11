@@ -1,0 +1,16 @@
+# Shared deterministic rules imported by packages
+
+rule py_codegen {
+  doc = "Run a Python script hermetically to generate deterministic artifacts",
+  cmd = ["python", "{src0}", "{outs}"],
+  resources = {cpu_slots: 1, memory_mb: 128, timeout_seconds: 30},
+  deterministic = true,
+}
+
+rule node_transform {
+  doc = "Run a Node.js script hermetically to produce deterministic JS/JSON outputs",
+  cmd = ["node", "{src0}", "{outs}"],
+  resources = {cpu_slots: 1, memory_mb: 256, timeout_seconds: 30},
+  deterministic = true,
+}
+

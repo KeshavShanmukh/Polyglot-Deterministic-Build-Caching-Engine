@@ -1,0 +1,9 @@
+import "//rules.strata" (node_transform)
+
+node_transform(
+  name = "models_js",
+  srcs = ["gen_js.mjs"],
+  deps = ["//schema:ir"],
+  outs = ["generated_models.mjs"],
+)
+

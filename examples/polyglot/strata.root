@@ -1,0 +1,3 @@
+# Workspace root marker for the Strata polyglot example
+workspace = "polyglot-demo"
+

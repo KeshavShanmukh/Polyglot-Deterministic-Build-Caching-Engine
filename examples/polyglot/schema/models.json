@@ -1,0 +1,7 @@
+{
+  "entities": [
+    {"name": "Artifact", "fields": ["sha256", "size_bytes"]},
+    {"name": "Target", "fields": ["label", "rule"]}
+  ]
+}
+

@@ -1,0 +1,8 @@
+import "//rules.strata" (py_codegen)
+
+py_codegen(
+  name = "ir",
+  srcs = ["compile_schema.py", "models.json"],
+  outs = ["schema_ir.json"],
+)
+

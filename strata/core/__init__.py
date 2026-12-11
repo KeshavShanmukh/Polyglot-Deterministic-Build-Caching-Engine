@@ -1,0 +1,56 @@
+"""Core types, diagnostics, configuration, and telemetry for Strata."""
+
+from strata.core.errors import (
+    CasCorruptionError,
+    EvalError,
+    ExecutionError,
+    GraphCycleError,
+    LexError,
+    ParseError,
+    SandboxViolationError,
+    ScheduleError,
+    SourceSpan,
+    StrataError,
+    ValidationError,
+)
+from strata.core.types import (
+    ActionKey,
+    ActionResult,
+    BuildSummary,
+    CacheHitKind,
+    Digest,
+    ExecutionStats,
+    OutputArtifact,
+    PlatformInfo,
+    ResourceSpec,
+    RuleSpec,
+    TargetId,
+    TargetSpec,
+)
+
+__all__ = [
+    "ActionKey",
+    "ActionResult",
+    "BuildSummary",
+    "CacheHitKind",
+    "CasCorruptionError",
+    "Digest",
+    "EvalError",
+    "ExecutionError",
+    "ExecutionStats",
+    "GraphCycleError",
+    "LexError",
+    "OutputArtifact",
+    "ParseError",
+    "PlatformInfo",
+    "ResourceSpec",
+    "RuleSpec",
+    "SandboxViolationError",
+    "ScheduleError",
+    "SourceSpan",
+    "StrataError",
+    "TargetId",
+    "TargetSpec",
+    "ValidationError",
+]
+
