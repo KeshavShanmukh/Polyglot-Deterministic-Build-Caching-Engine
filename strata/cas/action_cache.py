@@ -27,6 +27,13 @@ class ActionCache:
         self.actions_dir.mkdir(parents=True, exist_ok=True)
 
     def entry_path(self, action_key: str) -> Path:
+        """Return the sharded path for a canonical SHA-256 action key."""
+        if (
+            not isinstance(action_key, str)
+            or len(action_key) != 64
+            or any(char not in "0123456789abcdef" for char in action_key)
+        ):
+            raise ValueError("action_key must be exactly 64 lowercase hexadecimal characters")
         return self.actions_dir / action_key[:2] / f"{action_key}.json"
 
     def lookup(self, action_key: str) -> Optional[ActionResult]:

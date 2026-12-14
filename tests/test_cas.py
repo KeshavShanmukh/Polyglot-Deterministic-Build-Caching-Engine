@@ -16,6 +16,32 @@ from strata.core.types import ActionResult, OutputArtifact
 
 
 class TestContentAddressableStorage(unittest.TestCase):
+
+    def test_action_cache_rejects_invalid_action_keys(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            store = BlobStore(root / "cas", compress=False)
+            cache = ActionCache(root / "cas", store)
+
+            valid_key = "ab" * 32
+            self.assertEqual(
+                cache.entry_path(valid_key),
+                cache.actions_dir / "ab" / f"{valid_key}.json",
+            )
+
+            invalid_keys = (
+                "",
+                "a" * 63,
+                "a" * 65,
+                "g" * 64,
+                "A" * 64,
+                "../" + "a" * 61,
+            )
+            for key in invalid_keys:
+                with self.subTest(action_key=key):
+                    with self.assertRaises(ValueError):
+                        cache.entry_path(key)
+
     def test_blob_store_put_get_and_fsck_repair(self) -> None:
         with tempfile.TemporaryDirectory() as tmp:
             store = BlobStore(Path(tmp) / "cas", compress=True)
