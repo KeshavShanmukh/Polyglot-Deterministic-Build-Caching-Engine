@@ -235,6 +235,25 @@ class TestPhase2Subsystems(unittest.TestCase):
             self.assertEqual(rc_pack, 0)
             self.assertTrue(archive.is_file())
 
+    def test_binary_search_rejects_corrupt_or_truncated_index(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "index.stix"
+            index = BinaryCasIndex(path)
+            digest = "ab" * 32
+            index.put(digest, 12)
+            index.flush()
+
+            original = path.read_bytes()
+            self.assertIsNotNone(BinaryCasIndex.binary_search_file(path, digest))
+
+            path.write_bytes(original[:-2])
+            self.assertIsNone(BinaryCasIndex.binary_search_file(path, digest))
+
+            corrupted = bytearray(original)
+            corrupted[-1] ^= 0xFF
+            path.write_bytes(corrupted)
+            self.assertIsNone(BinaryCasIndex.binary_search_file(path, digest))
+
 
 if __name__ == "__main__":
     unittest.main()

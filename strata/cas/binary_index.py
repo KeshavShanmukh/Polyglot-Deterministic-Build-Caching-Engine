@@ -147,27 +147,41 @@ class BinaryCasIndex:
 
     @classmethod
     def binary_search_file(cls, index_path: Path, hex_digest: str) -> Optional[IndexRecord]:
-        """Query an on-disk sorted index directly via binary search without loading all entries."""
-        needle = bytes.fromhex(hex_digest)
-        file_size = index_path.stat().st_size
-        if file_size < _HEADER_SIZE + _TRAILER_SIZE:
-            return None
-        with index_path.open("rb") as fh:
-            header = fh.read(_HEADER_SIZE)
-            magic, version, _, count = struct.unpack(_HEADER_FMT, header)
+        """Query a validated on-disk index using binary search."""
+        try:
+            needle = bytes.fromhex(hex_digest)
+            if len(needle) != 32:
+                return None
+
+            raw = index_path.read_bytes()
+            if len(raw) < _HEADER_SIZE + _TRAILER_SIZE:
+                return None
+
+            magic, version, _, count = struct.unpack_from(_HEADER_FMT, raw, 0)
             if magic != _MAGIC or version != _VERSION:
                 return None
+
+            body_end = _HEADER_SIZE + count * _RECORD_SIZE
+            expected_len = body_end + _TRAILER_SIZE
+            if len(raw) != expected_len:
+                return None
+
+            (stored_crc,) = struct.unpack_from(_TRAILER_FMT, raw, body_end)
+            actual_crc = zlib.crc32(memoryview(raw)[:body_end]) & 0xFFFFFFFF
+            if stored_crc != actual_crc:
+                return None
+
             lo, hi = 0, count - 1
             while lo <= hi:
                 mid = (lo + hi) // 2
-                fh.seek(_HEADER_SIZE + mid * _RECORD_SIZE)
-                rec_bytes = fh.read(_RECORD_SIZE)
-                dig, size, ts, flags = struct.unpack(_RECORD_FMT, rec_bytes)
+                offset = _HEADER_SIZE + mid * _RECORD_SIZE
+                dig, size, ts, flags = struct.unpack_from(_RECORD_FMT, raw, offset)
                 if dig == needle:
                     return IndexRecord(dig, size, ts, flags)
                 if dig < needle:
                     lo = mid + 1
                 else:
                     hi = mid - 1
-        return None
-
+            return None
+        except (OSError, ValueError, struct.error):
+            return None
