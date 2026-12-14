@@ -235,6 +235,31 @@ class TestPhase2Subsystems(unittest.TestCase):
             self.assertEqual(rc_pack, 0)
             self.assertTrue(archive.is_file())
 
+    def test_chunk_manifest_rejects_invalid_layout(self) -> None:
+        from strata.cas.chunker import ChunkEntry, ChunkManifest
+        from strata.cas.digest import hash_bytes
+
+        first = hash_bytes(b"abc")
+        whole = hash_bytes(b"abcdef")
+        manifest_digest = hash_bytes(b"manifest")
+
+        with self.assertRaises(ValueError):
+            ChunkManifest(
+                manifest_digest=manifest_digest,
+                whole_digest=whole,
+                total_size=6,
+                chunks=(ChunkEntry(offset=1, size=3, digest=first),
+                        ChunkEntry(offset=4, size=3, digest=first)),
+            )
+
+        with self.assertRaises(ValueError):
+            ChunkManifest(
+                manifest_digest=manifest_digest,
+                whole_digest=whole,
+                total_size=6,
+                chunks=(ChunkEntry(offset=0, size=3, digest=first),),
+            )
+
 
 if __name__ == "__main__":
     unittest.main()

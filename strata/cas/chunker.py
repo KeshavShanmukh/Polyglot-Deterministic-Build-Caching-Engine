@@ -48,6 +48,25 @@ class ChunkManifest:
     total_size: int
     chunks: tuple[ChunkEntry, ...]
 
+    def __post_init__(self) -> None:
+        if self.total_size < 0:
+            raise ValueError("Manifest total_size must be >= 0")
+        if self.whole_digest.size_bytes != self.total_size:
+            raise ValueError("Manifest total_size does not match whole digest size")
+
+        expected_offset = 0
+        for chunk in self.chunks:
+            if chunk.offset != expected_offset:
+                raise ValueError("Manifest chunks must be contiguous and ordered")
+            if chunk.size <= 0:
+                raise ValueError("Manifest chunk size must be > 0")
+            if chunk.digest.size_bytes != chunk.size:
+                raise ValueError("Chunk size does not match chunk digest size")
+            expected_offset += chunk.size
+
+        if expected_offset != self.total_size:
+            raise ValueError("Manifest chunks do not cover total_size")
+
     def to_bytes(self) -> bytes:
         payload = {
             "schema": 1,
