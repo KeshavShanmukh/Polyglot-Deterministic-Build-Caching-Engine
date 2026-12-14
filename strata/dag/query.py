@@ -48,20 +48,24 @@ class GraphQueryEngine:
         """Enumerate dependency paths from source to destination up to max_paths."""
         self._require(source)
         self._require(destination)
+        if max_paths < 0:
+            raise ValueError("max_paths must be >= 0")
+        if max_paths == 0:
+            return []
+
         paths: list[list[str]] = []
+        stack: list[tuple[str, list[str]]] = [(source, [source])]
 
-        def dfs(cur: str, trail: list[str]) -> None:
-            if len(paths) >= max_paths:
-                return
+        while stack and len(paths) < max_paths:
+            cur, trail = stack.pop()
             if cur == destination:
-                paths.append(list(trail))
-                return
-            for dep in self.graph.direct_deps(cur):
-                trail.append(dep)
-                dfs(dep, trail)
-                trail.pop()
+                paths.append(trail)
+                continue
 
-        dfs(source, [source])
+            neighbors = self.graph.direct_deps(cur)
+            for dep in reversed(neighbors):
+                stack.append((dep, [*trail, dep]))
+
         return paths
 
     def to_dot(self, *, highlight_critical_path: bool = True) -> str:

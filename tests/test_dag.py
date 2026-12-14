@@ -140,6 +140,21 @@ class TestDagAndScheduler(unittest.TestCase):
         self.assertEqual(stats.skipped_targets, 1)
         self.assertEqual(len(errors), 1)
 
+    def test_allpaths_validates_limit_and_handles_deep_paths(self) -> None:
+        targets = {"//:n0": _make_target("//:n0")}
+        for index in range(1, 1200):
+            label = f"//:n{index}"
+            previous = f"//:n{index - 1}"
+            targets[label] = _make_target(label, (previous,))
+
+        query = GraphQueryEngine(BuildGraph(targets))
+        paths = query.allpaths("//:n1199", "//:n0")
+        self.assertEqual(len(paths), 1)
+        self.assertEqual(len(paths[0]), 1200)
+        self.assertEqual(query.allpaths("//:n1199", "//:n0", max_paths=0), [])
+        with self.assertRaises(ValueError):
+            query.allpaths("//:n1199", "//:n0", max_paths=-1)
+
 
 if __name__ == "__main__":
     unittest.main()
