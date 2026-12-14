@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import hashlib
 import os
+import re
 import shutil
 import stat
 import threading
@@ -64,8 +65,17 @@ class BlobStore:
             return self._bytes_read
 
     def blob_path(self, digest: Digest | str) -> Path:
-        """Compute sharded object path: objects/<2-hex>/<64-hex>."""
-        hex_id = digest.hex_digest if isinstance(digest, Digest) else digest
+        """Compute a validated sharded object path for a SHA-256 digest."""
+        if isinstance(digest, Digest):
+            if digest.algorithm != "sha256":
+                raise ValueError(f"Unsupported CAS digest algorithm: {digest.algorithm}")
+            hex_id = digest.hex_digest
+        else:
+            hex_id = digest
+
+        if not isinstance(hex_id, str) or re.fullmatch(r"[0-9a-f]{64}", hex_id) is None:
+            raise ValueError("CAS digest must be exactly 64 lowercase hexadecimal characters")
+
         return self.objects_dir / hex_id[:2] / hex_id
 
     def contains(self, digest: Digest | str) -> bool:
@@ -85,13 +95,13 @@ class BlobStore:
         return digest
 
     def put_file(self, src_path: Path) -> Digest:
-        """Store an existing file's contents in CAS and return its Digest."""
-        digest = hash_file(src_path)
+        """Store a consistent snapshot of a file in CAS and return its Digest."""
+        data = src_path.read_bytes()
+        digest = hash_bytes(data)
         target = self.blob_path(digest)
         if target.is_file():
             return digest
 
-        data = src_path.read_bytes()
         payload = (_MAGIC_ZLIB + zlib.compress(data, level=6)) if self.compress else (_MAGIC_RAW + data)
         self._atomic_write_blob(target, payload)
         with self._lock:
