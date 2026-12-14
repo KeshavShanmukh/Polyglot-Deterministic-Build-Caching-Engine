@@ -62,28 +62,48 @@ class BuildGraph:
         return tuple(sorted(self._rdeps[target_id]))
 
     def _verify_acyclic(self) -> None:
-        """Detect cycles with iterative/recursive 3-color DFS and extract exact cycle."""
+        """Detect cycles using iterative 3-color DFS and extract the exact cycle."""
         WHITE, GRAY, BLACK = 0, 1, 2
         color: dict[str, int] = {tid: WHITE for tid in self._targets}
-        stack: list[str] = []
 
-        def dfs(node: str) -> None:
-            color[node] = GRAY
-            stack.append(node)
-            for dep in sorted(self._deps[node]):
+        for root in sorted(self._targets):
+            if color[root] != WHITE:
+                continue
+
+            # Keep the active DFS path and each node's position in it.
+            # Explicit iterator frames avoid Python's recursion limit.
+            path: list[str] = [root]
+            positions: dict[str, int] = {root: 0}
+            color[root] = GRAY
+            frames: list[tuple[str, object]] = [
+                (root, iter(sorted(self._deps[root])))
+            ]
+
+            while frames:
+                node, dependencies = frames[-1]
+
+                try:
+                    dep = next(dependencies)
+                except StopIteration:
+                    frames.pop()
+                    color[node] = BLACK
+                    path.pop()
+                    positions.pop(node)
+                    continue
+
                 state = color[dep]
-                if state == GRAY:
-                    idx = stack.index(dep)
-                    cycle = [*stack[idx:], dep]
-                    raise GraphCycleError(cycle)
-                if state == WHITE:
-                    dfs(dep)
-            stack.pop()
-            color[node] = BLACK
 
-        for tid in sorted(self._targets):
-            if color[tid] == WHITE:
-                dfs(tid)
+                if state == GRAY:
+                    cycle = [*path[positions[dep]:], dep]
+                    raise GraphCycleError(cycle)
+
+                if state == WHITE:
+                    color[dep] = GRAY
+                    positions[dep] = len(path)
+                    path.append(dep)
+                    frames.append(
+                        (dep, iter(sorted(self._deps[dep])))
+                    )
 
     def subgraph_for(self, roots: Iterable[str]) -> BuildGraph:
         """Return a minimal induced BuildGraph containing roots and all transitive deps."""

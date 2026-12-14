@@ -44,6 +44,36 @@ class TestDagAndScheduler(unittest.TestCase):
         self.assertEqual(ctx.exception.cycle[0], ctx.exception.cycle[-1])
         self.assertGreaterEqual(len(ctx.exception.cycle), 4)
 
+    def test_deep_acyclic_graph_exceeds_recursion_limit(self) -> None:
+        node_ids = [f"//:node-{i:04d}" for i in range(1500)]
+        targets = {
+            tid: _make_target(
+                tid,
+                (node_ids[i + 1],) if i + 1 < len(node_ids) else (),
+            )
+            for i, tid in enumerate(node_ids)
+        }
+
+        graph = BuildGraph(targets)
+
+        self.assertEqual(len(graph), 1500)
+
+    def test_deep_cycle_exceeds_recursion_limit(self) -> None:
+        node_ids = [f"//:node-{i:04d}" for i in range(1500)]
+        targets = {
+            tid: _make_target(
+                tid,
+                (node_ids[i + 1],) if i + 1 < len(node_ids) else (node_ids[0],),
+            )
+            for i, tid in enumerate(node_ids)
+        }
+
+        with self.assertRaises(GraphCycleError) as ctx:
+            BuildGraph(targets)
+
+        self.assertEqual(ctx.exception.cycle[0], ctx.exception.cycle[-1])
+        self.assertEqual(len(ctx.exception.cycle), 1501)
+
     def test_critical_path_and_query_engine(self) -> None:
         targets = {
             "//:a": _make_target("//:a"),
