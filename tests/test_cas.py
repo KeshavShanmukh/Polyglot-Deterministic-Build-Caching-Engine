@@ -97,6 +97,20 @@ class TestContentAddressableStorage(unittest.TestCase):
             self.assertGreaterEqual(report.blobs_removed, 2)
 
 
+    def test_put_file_uses_one_consistent_snapshot(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            source = root / "input.bin"
+            expected = b"consistent file snapshot"
+            source.write_bytes(expected)
+
+            store = BlobStore(root / "cas", compress=True)
+            digest = store.put_file(source)
+
+            self.assertEqual(digest, hash_bytes(expected))
+            self.assertEqual(store.get_bytes(digest), expected)
+
+
 if __name__ == "__main__":
     unittest.main()
 

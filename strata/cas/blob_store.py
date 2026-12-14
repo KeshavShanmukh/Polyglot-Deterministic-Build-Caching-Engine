@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Optional
 
-from strata.cas.digest import hash_bytes, hash_file
+from strata.cas.digest import hash_bytes
 from strata.core.errors import CasCorruptionError
 from strata.core.types import Digest
 
@@ -85,18 +85,10 @@ class BlobStore:
         return digest
 
     def put_file(self, src_path: Path) -> Digest:
-        """Store an existing file's contents in CAS and return its Digest."""
-        digest = hash_file(src_path)
-        target = self.blob_path(digest)
-        if target.is_file():
-            return digest
-
-        data = src_path.read_bytes()
-        payload = (_MAGIC_ZLIB + zlib.compress(data, level=6)) if self.compress else (_MAGIC_RAW + data)
-        self._atomic_write_blob(target, payload)
-        with self._lock:
-            self._bytes_written += len(payload)
-        return digest
+        """Store one consistent file snapshot in CAS and return its Digest."""
+        # Hash and store the same bytes. Separate hash/read operations could
+        # otherwise produce a digest that does not identify the stored content.
+        return self.put_bytes(src_path.read_bytes())
 
     def get_bytes(self, digest: Digest | str, *, verify: bool = True) -> bytes:
         """Retrieve and optionally verify blob contents by digest."""
